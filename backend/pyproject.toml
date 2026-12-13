@@ -1,0 +1,29 @@
+[project]
+name = "stonks-backend"
+version = "0.1.0"
+description = "Options and portfolio co-pilot API"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.168.0",
+    "httpx>=0.29.0",
+    "numpy>=2.5.5",
+    "pandas>=3.1.2",
+    "pydantic-settings>=2.16.4",
+    "pyotp>=2.12.5",
+    "robin-stocks>=3.4.0",
+    "sqlalchemy>=2.1.10",
+    "uvicorn[standard]>=0.56.0",
+    "yfinance>=1.8.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "ruff>=0.17.7",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 110

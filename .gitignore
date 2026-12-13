@@ -1,0 +1,16 @@
+# Secrets
+.env
+*.env.local
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# Local data
+*.db
+*.db-journal
+
+.DS_Store

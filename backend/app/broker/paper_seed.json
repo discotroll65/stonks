@@ -1,0 +1,16 @@
+{
+  "cash": 12500.0,
+  "buying_power": 9800.0,
+  "stocks": [
+    {"symbol": "VOO", "quantity": 40, "average_cost": 410.0, "price": 560.0, "is_etf": true},
+    {"symbol": "AAPL", "quantity": 50, "average_cost": 165.0, "price": 235.0, "sector": "Technology"},
+    {"symbol": "MSFT", "quantity": 20, "average_cost": 330.0, "price": 445.0, "sector": "Technology"},
+    {"symbol": "NVDA", "quantity": 60, "average_cost": 95.0, "price": 180.0, "sector": "Technology"},
+    {"symbol": "JPM", "quantity": 25, "average_cost": 150.0, "price": 245.0, "sector": "Financial Services"},
+    {"symbol": "F", "quantity": 200, "average_cost": 12.5, "price": 11.2, "sector": "Consumer Cyclical"}
+  ],
+  "options": [
+    {"symbol": "F", "option_type": "call", "strike": 12.0, "expiration": "2027-01-15", "quantity": -2, "average_price": 0.35, "mark": 0.18, "delta": 0.28},
+    {"symbol": "SOFI", "option_type": "put", "strike": 14.0, "expiration": "2027-01-15", "quantity": -3, "average_price": 0.55, "mark": 0.30, "delta": -0.22}
+  ]
+}

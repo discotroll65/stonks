@@ -1,0 +1,15 @@
+services:
+  api:
+    build: ./backend
+    env_file: ./backend/.env
+    environment:
+      DATABASE_URL: sqlite:////data/stonks.db
+    volumes:
+      - stonks-data:/data
+    # Bound to localhost only. Share it with your own devices via `tailscale serve`; never open this port publicly.
+    ports:
+      - "127.0.0.1:8000:8000"
+    restart: unless-stopped
+
+volumes:
+  stonks-data:
