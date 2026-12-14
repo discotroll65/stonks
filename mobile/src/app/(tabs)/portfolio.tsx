@@ -1,44 +1,13 @@
-import { useEffect, useState } from 'react';
 import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Banner, Card, Stat, WeightBar } from '@/components/ui';
-import { api, ApiError, type Portfolio } from '@/lib/api';
-import { useConnection } from '@/lib/connection';
+import { api } from '@/lib/api';
 import { fmt, useTheme } from '@/lib/theme';
+import { useApi } from '@/lib/useApi';
 
 export default function PortfolioScreen() {
   const t = useTheme();
-  const { conn, loaded } = useConnection();
-  const [data, setData] = useState<Portfolio | null>(null);
-  const [error, setError] = useState<ApiError | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [reloadKey, setReloadKey] = useState(0);
-
-  useEffect(() => {
-    if (!loaded) return;
-    let cancelled = false;
-    api
-      .portfolio(conn)
-      .then((p) => {
-        if (cancelled) return;
-        setData(p);
-        setError(null);
-      })
-      .catch((e) => {
-        if (!cancelled) setError(e instanceof ApiError ? e : new ApiError(String(e), 0));
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [loaded, conn, reloadKey]);
-
-  const refresh = () => {
-    setLoading(true);
-    setReloadKey((k) => k + 1);
-  };
+  const { data, error, loading, refresh } = useApi(api.portfolio);
 
   const targetsBySector = Object.fromEntries(
     (data?.drift ?? []).filter((d) => d.kind === 'sector').map((d) => [d.name, d.target_pct]),

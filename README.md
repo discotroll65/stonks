@@ -16,8 +16,8 @@ mobile/    Expo (React Native) app for iOS, Android and web
 | Phase | What | State |
 |---|---|---|
 | 1 | Foundation: backend, broker adapters (paper + read-only Robinhood), portfolio analytics, app shell | ✅ done |
-| 2 | Market overview: indicators, VIX regime, daily IV snapshots, AI narrative | next |
-| 3 | Wheel screener and cycle tracker | |
+| 2 | Market overview: indicators, VIX regime, daily IV snapshots, AI narrative | ✅ done |
+| 3 | Wheel screener and cycle tracker | next |
 | 4 | Iron condor / spread screener and management alerts | |
 | 5 | Strategy playbook by horizon, FiguringOutMoney TA presets, backtests | |
 | 6 | Semi-auto orders: preview, guardrails, confirm | |
@@ -79,6 +79,23 @@ docker compose up -d --build
 ```
 
 The SQLite database lives in the `stonks-data` volume. The Dockerfile has not been test-built yet.
+
+## Market overview (Phase 2)
+
+The Overview tab shows:
+
+- **VIX regime:** calm below 15, normal 15–20, elevated 20–30, stressed above 30. Alongside it: the VIX/VIX3M term structure (backwardation means near-term fear), VVIX, the 1-year percentile, and whether VIX is above its 5-day average.
+- **Trend for each horizon,** for SPY, QQQ and IWM. Each read lists the reasons behind it.
+  - Short (days to weeks): 5-day SMA, 8/21 EMA, MACD, RSI.
+  - Intermediate (weeks to months): 50-day SMA and its slope, 20 vs 50.
+  - Long (months to years): 200-day SMA, golden/death cross, 10-month SMA, drawdown from the high.
+- **Sector breadth:** the share of the 11 SPDR sector ETFs above their 50- and 200-day SMAs, plus 1-month leaders and laggards.
+- **Volatility rank** for your watchlist and holdings. Free data has no IV history, so the backend records ~30-day ATM IV every weekday after the close, from Robinhood option chains. Until about 3 months of snapshots exist, rank uses 20-day historical volatility instead, marked with `*`. On the paper broker only historical volatility is recorded.
+- **Daily brief:** written by Claude from the computed numbers. It needs `ANTHROPIC_API_KEY`, makes one API call per day, and the result is stored. The model only sees the numbers above and is told not to predict prices or recommend trades.
+
+To take a snapshot now instead of waiting for 4:30pm: `curl -X POST -H "Authorization: Bearer $APP_API_TOKEN" localhost:8000/market/volatility/snapshot`.
+
+**Not built yet:** the gamma flip line (FiguringOutMoney uses it). It needs options open-interest data across the whole chain, which free sources don't provide.
 
 ## Data sources
 

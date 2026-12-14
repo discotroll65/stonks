@@ -6,6 +6,7 @@ to advisory mode instead of crashing.
 """
 
 import logging
+import math
 import threading
 from datetime import date
 from typing import Any
@@ -63,6 +64,27 @@ def parse_option_position(position: dict, instrument: dict, market: dict) -> Opt
     )
 
 
+def pick_expiration(expirations: list[str], today: date, target_dte: int = 30) -> str | None:
+    """The expiration closest to `target_dte` days out, ignoring ones under a week away."""
+    candidates = [d for d in expirations if (date.fromisoformat(d) - today).days >= 7]
+    if not candidates:
+        return None
+    return min(candidates, key=lambda d: abs((date.fromisoformat(d) - today).days - target_dte))
+
+
+def pick_atm_strike(strikes: list[float], price: float) -> float | None:
+    return min(strikes, key=lambda k: abs(k - price)) if strikes else None
+
+
+def _first_market_row(data: Any) -> dict:
+    """robin_stocks nests market data as [dict] or [[dict]] depending on the call."""
+    while isinstance(data, list):
+        if not data:
+            return {}
+        data = data[0]
+    return data or {}
+
+
 class RobinhoodBroker:
     name = "robinhood"
 
@@ -116,3 +138,29 @@ class RobinhoodBroker:
             stocks=parse_stock_positions(holdings, fundamentals),
             options=options,
         )
+
+    def get_atm_iv(self, symbol: str, today: date) -> float | None:
+        """Average of the ATM call and put IV at the expiration nearest 30 days out."""
+        self._ensure_login()
+        try:
+            chain = rh.get_chains(symbol) or {}
+            expiration = pick_expiration(chain.get("expiration_dates") or [], today)
+            if not expiration:
+                return None
+            price = _f((rh.get_latest_price(symbol) or [None])[0])
+            instruments = rh.find_tradable_options(symbol, expirationDate=expiration, optionType="call") or []
+            strike = pick_atm_strike([_f(i.get("strike_price")) for i in instruments if i], price)
+            if strike is None:
+                return None
+            ivs = []
+            for option_type in ("call", "put"):
+                row = _first_market_row(
+                    rh.get_option_market_data(symbol, expiration, f"{strike:.4f}", option_type)
+                )
+                iv = _f(row.get("implied_volatility"), default=float("nan"))
+                if not math.isnan(iv) and iv > 0:
+                    ivs.append(iv)
+        except Exception as exc:
+            self._logged_in = False
+            raise BrokerUnavailable(f"Robinhood option data failed for {symbol}: {exc}") from exc
+        return sum(ivs) / len(ivs) if ivs else None

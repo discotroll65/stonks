@@ -91,3 +91,91 @@ def test_market_data_outage_returns_503(client):
     client.app.dependency_overrides[get_market_data] = lambda: DownData()
     r = client.get("/market/history/SPY", headers=AUTH)
     assert r.status_code == 503 and r.json()["detail"] == "yahoo unreachable"
+
+
+def test_overview(client):
+    from tests.synthetic import FakeProvider
+
+    client.app.dependency_overrides[get_market_data] = lambda: FakeProvider(missing={"^VVIX"})
+    body = client.get("/market/overview", headers=AUTH).json()
+    assert body["vix"]["level"] == regime_level(body["vix"]["vix"])
+    assert body["vix"]["term_structure"] == "contango"
+    assert body["vix"]["vvix"] is None  # missing optional series is tolerated
+    assert [i["symbol"] for i in body["indexes"]] == ["SPY", "QQQ", "IWM"]
+    assert set(body["indexes"][0]["horizons"]) == {"short", "intermediate", "long"}
+    assert body["breadth"]["pct_above_50d"] is not None
+
+
+def regime_level(v):
+    from app.engines.regime import classify_vix
+
+    return classify_vix(v)
+
+
+def test_overview_requires_vix(client):
+    from tests.synthetic import FakeProvider
+
+    client.app.dependency_overrides[get_market_data] = lambda: FakeProvider(missing={"^VIX"})
+    assert client.get("/market/overview", headers=AUTH).status_code == 503
+
+
+def test_snapshot_then_volatility(client):
+    from datetime import date
+
+    from app.api.routes.market import get_today
+    from app.broker.factory import get_iv_source
+    from tests.synthetic import FakeProvider
+
+    class FakeIV:
+        def get_atm_iv(self, symbol, today):
+            return 0.22
+
+    client.app.dependency_overrides.update(
+        {
+            get_market_data: lambda: FakeProvider(),
+            get_iv_source: lambda: FakeIV(),
+            get_today: lambda: date(2026, 12, 14),
+        }
+    )
+    r = client.post("/market/volatility/snapshot", headers=AUTH)
+    # Watchlist (SPY, QQQ, IWM) plus paper-account symbols.
+    assert r.status_code == 200 and r.json()["written"] >= 8
+    # Same day again updates rather than duplicates.
+    assert client.post("/market/volatility/snapshot", headers=AUTH).json()["written"] == r.json()["written"]
+
+    vols = {v["symbol"]: v for v in client.get("/market/volatility", headers=AUTH).json()}
+    assert {"SPY", "SOFI", "AAPL"} <= set(vols)
+    assert vols["SPY"]["current_iv"] == 0.22
+    assert vols["SPY"]["source"] == "hv_proxy" and vols["SPY"]["history_days"] == 1
+
+
+def test_narrative_disabled_without_key(client):
+    assert client.get("/market/narrative", headers=AUTH).json() == {"enabled": False}
+
+
+def test_narrative_generated_once_per_day(client):
+    from datetime import date
+
+    from app.api.routes.market import get_today
+    from app.services.narrative import get_narrative_client
+    from tests.synthetic import FakeProvider
+    from tests.test_narrative import FakeClient
+
+    fake = FakeClient()
+    calls = []
+    original = fake.beta.messages.create
+    fake.beta.messages.create = lambda **kw: calls.append(kw) or original(**kw)
+    client.app.dependency_overrides.update(
+        {
+            get_market_data: lambda: FakeProvider(),
+            get_narrative_client: lambda: fake,
+            get_today: lambda: date(2026, 12, 14),
+        }
+    )
+    first = client.get("/market/narrative", headers=AUTH).json()
+    second = client.get("/market/narrative", headers=AUTH).json()
+    assert first["enabled"] and first["narrative"]["headline"].startswith("Calm")
+    assert second == first
+    assert len(calls) == 1
+    # The model saw the computed overview, not raw prices.
+    assert "vix" in calls[0]["messages"][0]["content"]

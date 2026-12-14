@@ -1,6 +1,6 @@
 from functools import lru_cache
 
-from app.broker.base import BrokerAdapter
+from app.broker.base import BrokerAdapter, ImpliedVolSource
 from app.broker.paper import PaperBroker
 from app.config import get_settings
 
@@ -19,3 +19,9 @@ def get_broker() -> BrokerAdapter:
             totp_secret=settings.rh_totp_secret.get_secret_value() if settings.rh_totp_secret else None,
         )
     return PaperBroker()
+
+
+def get_iv_source() -> ImpliedVolSource | None:
+    """Robinhood is our only live option-chain source today; the paper broker has none."""
+    broker = get_broker()
+    return broker if hasattr(broker, "get_atm_iv") else None

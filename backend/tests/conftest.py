@@ -4,6 +4,8 @@ import pytest
 
 os.environ.setdefault("APP_API_TOKEN", "test-token")
 os.environ["BROKER"] = "paper"
+os.environ["SCHEDULER_ENABLED"] = "false"
+os.environ.pop("ANTHROPIC_API_KEY", None)
 
 
 @pytest.fixture

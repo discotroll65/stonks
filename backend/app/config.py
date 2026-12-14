@@ -23,6 +23,16 @@ class Settings(BaseSettings):
     rh_totp_secret: SecretStr | None = None
 
     database_url: str = "sqlite:///./stonks.db"
+
+    # Symbols whose implied volatility is snapshotted daily (open positions are added automatically).
+    watchlist: list[str] = ["SPY", "QQQ", "IWM"]
+    # Runs the daily after-close jobs (IV snapshots, narrative) inside the API process.
+    scheduler_enabled: bool = True
+
+    # Optional: enables the AI-written daily market narrative.
+    anthropic_api_key: SecretStr | None = None
+    narrative_model: str = "claude-opus-5-5"
+
     cors_origins: list[str] = ["http://localhost:8081", "http://localhost:19006"]
 
 

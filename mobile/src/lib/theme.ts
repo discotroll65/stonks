@@ -28,6 +28,14 @@ const dark: typeof light = {
 
 export type Theme = typeof light;
 
+export function signalColor(t: Theme, signal: 'bullish' | 'neutral' | 'bearish'): string {
+  return signal === 'bullish' ? t.gain : signal === 'bearish' ? t.loss : t.muted;
+}
+
+export function vixColor(t: Theme, level: 'calm' | 'normal' | 'elevated' | 'stressed'): string {
+  return { calm: t.gain, normal: t.text, elevated: t.warnText, stressed: t.loss }[level];
+}
+
 export function useTheme(): Theme {
   return useColorScheme() === 'dark' ? dark : light;
 }

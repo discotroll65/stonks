@@ -33,6 +33,15 @@ export function Banner({ children, tone = 'warn' }: { children: ReactNode; tone?
   );
 }
 
+/** Small rounded label, e.g. a signal or regime badge. */
+export function Pill({ label, color }: { label: string; color: string }) {
+  return (
+    <View style={[styles.pill, { borderColor: color }]}>
+      <Text style={[styles.pillText, { color }]}>{label}</Text>
+    </View>
+  );
+}
+
 /** Horizontal bar with an optional target marker, for weights out of 100%. */
 export function WeightBar({ label, pct, targetPct }: { label: string; pct: number; targetPct?: number }) {
   const t = useTheme();
@@ -63,6 +72,8 @@ const styles = StyleSheet.create({
   statLabel: { fontSize: 12 },
   statValue: { fontSize: 20, fontWeight: '600', fontVariant: ['tabular-nums'] },
   banner: { borderLeftWidth: 3, borderRadius: 8, padding: 12 },
+  pill: { borderWidth: 1, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2, alignSelf: 'flex-start' },
+  pillText: { fontSize: 12, fontWeight: '600', textTransform: 'capitalize' },
   barRow: { gap: 4 },
   barLabels: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
   barTrack: { height: 6, borderRadius: 3, overflow: 'visible' },

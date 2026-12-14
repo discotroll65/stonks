@@ -37,6 +37,31 @@ class PortfolioSnapshot(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
 
 
+class IVSnapshot(Base):
+    """One per symbol per trading day: ~30-day ATM implied vol plus 20-day historical vol."""
+
+    __tablename__ = "iv_snapshots"
+    __table_args__ = (UniqueConstraint("symbol", "taken_on"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    symbol: Mapped[str] = mapped_column(String(16), index=True)
+    taken_on: Mapped[date] = mapped_column(Date)
+    atm_iv: Mapped[float | None] = mapped_column(Float, nullable=True)
+    hv20: Mapped[float | None] = mapped_column(Float, nullable=True)
+
+
+class MarketNarrative(Base):
+    """The AI-written market narrative, generated at most once per day."""
+
+    __tablename__ = "market_narratives"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    day: Mapped[date] = mapped_column(Date, unique=True)
+    model: Mapped[str] = mapped_column(String(64))
+    content: Mapped[dict] = mapped_column(JSON)
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+
 @lru_cache
 def get_engine():
     url = get_settings().database_url

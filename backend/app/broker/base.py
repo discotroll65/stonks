@@ -66,3 +66,9 @@ class BrokerAdapter(Protocol):
     name: str
 
     def get_account(self) -> AccountSummary: ...
+
+
+class ImpliedVolSource(Protocol):
+    """Anything that can quote ~30-day at-the-money implied volatility (decimal, 0.18 = 18%)."""
+
+    def get_atm_iv(self, symbol: str, today: date) -> float | None: ...
